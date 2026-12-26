@@ -1,5 +1,7 @@
 # GymLog
 
+**Free to use · © 2026 the GymLog developer · All rights reserved.** Copying, renaming or rebranding this app is not allowed — see [LICENSE](LICENSE). Not medical advice — read the [Disclaimer & Terms](DISCLAIMER.md) before use.
+
 A private gym tracker. All your data (workouts, body weight, photos) is stored **only in your phone's browser**. Nothing is sent to any server; GitHub only hosts the app's code.
 
 ## Put it online with GitHub Pages

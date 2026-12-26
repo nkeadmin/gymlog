@@ -147,11 +147,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--neon);outline:none}
 .dayrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left}
 .dayrow h3{font-size:16px}
 .dayrow p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.terms h3{font-size:17px;color:var(--neon);margin:16px 0 4px}.terms p{margin:0 0 6px;font-size:15px;color:var(--ink)}
+.terms ul{padding-left:20px;margin:6px 0 14px}.terms li{margin-bottom:6px;font-size:15px}
+.agree{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0 14px;font-size:15px}
+.agree input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--neon)}
+.mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{text-align:left;color:var(--mute);font-weight:500;padding:6px 4px;border-bottom:1px solid var(--line)}.mt td{padding:7px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.mt tr:last-child td{border:0}
+.mi{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.mi b{font-size:15px}.mi small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.steps{display:flex;gap:6px;margin-bottom:10px}.steps i{height:4px;flex:1;border-radius:4px;background:var(--line)}.steps i.on{background:var(--neon)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--fill);color:var(--fillink);border:1px solid var(--fillline);padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;box-shadow:var(--glow)}
 </style>
 <div id="toast"></div>
 
 <script src="exercises.js"></script>
+<script src="terms.js"></script>
 <script>
 {
 // ---------- helpers ----------
@@ -196,8 +204,47 @@ const TAB_ICONS = {
 };
 const TABS = [["today", "Today"], ["library", "Exercises"], ["weight", "Weight"], ["history", "History"], ["profile", "Profile"]];
 
+// ---------- body measurements (weekly) ----------
+const MEAS = [
+  ["waist", "Waist", "Narrowest part of your middle, usually just above the belly button. Breathe out normally, don't suck in."],
+  ["belly", "Belly (at navel)", "Straight around your body at the level of your belly button. Relax your stomach."],
+  ["hips", "Hips", "Feet together. Around the widest part of your buttocks."],
+  ["chest", "Chest", "Arms by your sides. Across the fullest part of the chest (nipple line), after a normal breath out."],
+  ["thigh", "Thigh (right)", "Standing, weight on both legs. Around the thickest part, just below the buttock crease."],
+  ["arm", "Upper arm (right)", "Arm hanging relaxed. Halfway between the tip of the shoulder and the elbow."],
+  ["neck", "Neck", "Just below the Adam's apple, tape level, looking straight ahead."]
+];
+const MEAS_TIPS = ["Measure on the same day each week, at your weigh-in time — after the toilet, before eating.",
+  "Stand straight and relaxed, in front of a mirror, with bare skin or thin clothing.",
+  "Keep the tape level with the floor and snug on the skin — not digging in.",
+  "Always measure the same side (right) and the same spots. Take each reading twice."];
+const CM_IN = 2.54;
+const mUnit = () => S.profile.mu === "in" ? "in" : "cm";
+const mShow = cm => mUnit() === "in" ? r1(cm / CM_IN) : r1(cm);
+const lastMeas = () => { const k = Object.keys(S.meas || {}).sort(); return k.length ? k[k.length - 1] : null; };
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+function measDue() { const l = lastMeas(); if (!l) return { due: true, date: today(), last: null }; const n = daysBetween(l, today()); return n >= 7 ? { due: true, date: today(), last: l } : { due: false, date: l, last: l, next: addDays(l, 7) }; }
+const fmtTime = hm => { if (!hm) return ""; const [h, m] = hm.split(":").map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
+function icsFile(title, desc, startDate, hm, freq) {
+  const [h, m] = (hm || "07:00").split(":");
+  const dt = startDate.replace(/-/g, "") + "T" + pad(h) + pad(m) + "00";
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GymLog//EN", "BEGIN:VEVENT", "UID:" + uid4() + "@gymlog", "DTSTAMP:" + stamp,
+    "DTSTART:" + dt, "DURATION:PT10M", "RRULE:FREQ=" + freq, "SUMMARY:" + title, "DESCRIPTION:" + desc,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + title, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"];
+  return lines.join("\r\n");
+}
+function downloadFile(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
 // ---------- state ----------
-const S = { profile: {}, weights: {}, photos: {}, custom: [], days: {} };
+const S = { profile: {}, weights: {}, photos: {}, custom: [], days: {}, unitPref: {}, meas: {} };
+const LB = 0.45359237;
+const toKg = (w, u) => u === "lb" ? num(w) * LB : num(w);
+const conv = (w, from, to) => { if (w === "" || w == null || from === to) return w; const kg = toKg(w, from); const v = to === "lb" ? kg / LB : kg; return Math.round(v * 2) / 2; };
 const UI = { view: "today", date: today(), zone: "all", q: "", sheet: null };
 let store = null, assets = null;
 
@@ -226,8 +273,7 @@ const PDB = {
 };
 async function connect() {
   store = local; await local.load();
-  await PDB.open(); await PDB.loadAll();
-  assets = PDB.db ? PDB : null;
+  assets = null;
   let persisted = false;
   try { if (navigator.storage && navigator.storage.persist) persisted = await navigator.storage.persist(); } catch (e) {}
   setSync(true, "On this phone only");
@@ -263,7 +309,7 @@ function minutesOf(e, ex) {
   return sets.length * 2;     // ~2 min per set incl. rest
 }
 const kcalOf = (e, date) => { const ex = exById(e.ex); return metOf(e, ex) * bodyKg(date) * minutesOf(e, ex) / 60; };
-const volOf = e => { const ex = exById(e.ex); if (!ex || ex.t !== "s" || ex.u) return 0; return (e.sets || []).reduce((a, s) => a + num(s.w) * num(s.r), 0); };
+const volOf = e => { const ex = exById(e.ex); if (!ex || ex.t !== "s" || ex.u) return 0; return (e.sets || []).reduce((a, s) => a + toKg(s.w, e.wu) * num(s.r), 0); };
 function daySum(date) {
   const es = (S.days[date] || { entries: [] }).entries;
   let kcal = 0, vol = 0, sets = 0, min = 0;
@@ -281,7 +327,7 @@ function summary(e) {
     const sets = e.sets || []; if (!sets.length) return "No sets";
     const unit = ex.u || "reps";
     const same = sets.every(s => num(s.w) === num(sets[0].w) && num(s.r) === num(sets[0].r));
-    const one = s => (num(s.r) + (unit === "reps" ? "" : " " + unit)) + (num(s.w) ? " @ " + r1(num(s.w)) + " kg" : "");
+    const one = s => (num(s.r) + (unit === "reps" ? "" : " " + unit)) + (num(s.w) ? " @ " + r1(num(s.w)) + " " + (e.wu === "lb" ? "lbs" : "kg") : "");
     return same ? sets.length + " × " + one(sets[0]) : sets.length + " sets: " + sets.map(one).join(", ");
   }
   const bits = [num(e.min) + " min"];
@@ -334,6 +380,8 @@ function vToday() {
     </div>
   </section>
   ${hasW ? "" : `<p class="note">Calories use 70 kg until you log your body weight on the Weight tab.</p>`}
+  ${d === today() && S.weights[today()] == null ? `<button class="card" data-act="tab-weight" style="width:100%;text-align:left;margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b>Log today's weight</b><br><span class="lbl">Your weigh-in time: ${esc(fmtTime(S.profile.weighTime) || "not set")}</span></span><span class="kc" style="color:var(--neon)">›</span></button>` : ""}
+  ${d === today() && measDue().due ? `<button class="card" data-act="meas" style="width:100%;text-align:left;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b>Weekly measurements due</b><br><span class="lbl">7 spots with a measuring tape · 3 minutes</span></span><span class="kc" style="color:var(--neon)">›</span></button>` : ""}
   <div style="margin-top:14px"><button class="btn wide" data-act="pick">+ Log exercise</button></div>
   <div class="list">
     ${es.length ? es.map(e => { const ex = exById(e.ex); const i = S.days[d].entries.indexOf(e); return `
@@ -343,7 +391,7 @@ function vToday() {
         <span class="kc">${r0(kcalOf(e, d))}<small>kcal</small></span>
       </button>`; }).join("") : `<div class="empty"><b>Nothing logged ${d === today() ? "yet today" : "on this day"}</b>Tap “Log exercise” to record weights, reps, sets or cardio.</div>`}
   </div>
-  <p class="note">Calories are estimates from MET values (2024 Adult Compendium of Physical Activities) × your body weight × time. Strength sets count about 2 min each including rest unless you enter the minutes.</p>`;
+  <p class="note">Calories are estimates from MET values (2024 Adult Compendium of Physical Activities) × your body weight × time. Strength sets count about 2 min each including rest unless you enter the minutes. Not medical advice — <button class="chip" data-act="terms" style="height:28px;font-size:13px">see terms</button></p>`;
 }
 
 function vLibrary() {
@@ -355,7 +403,7 @@ function vLibrary() {
   <div class="search"><input id="q" type="search" placeholder="Search ${allEx().length} exercises or muscles" value="${esc(UI.q)}" aria-label="Search exercises"></div>
   <div class="chips">${[["all", "All"]].concat(window.ZONES).map(([z, l]) => `<button class="chip ${UI.zone === z ? "on" : ""}" data-zone="${z}">${esc(l)}</button>`).join("")}</div>
   ${zones.length ? zones.map(([z, l]) => `<h3 class="zone-h">${esc(l)}</h3><div class="grid">${list.filter(e => e.z === z).map(tile).join("")}</div>`).join("") : '<div class="empty"><b>No matches</b>Try another word, or add your own exercise on the Profile tab.</div>'}
-  <p class="note">Tap any exercise for its form guide. Add your gym's own photo of each machine from its guide page — photos stay on this phone.</p>`;
+  <p class="note">Tap any exercise for its form guide.</p>`;
 }
 const photoUrl = id => (assets && assets.urls[id]) || "";
 const tile = e => `<button class="tile" data-act="guide" data-ex="${esc(e.id)}"><div class="pic">${photoUrl(e.id) ? `<img src="${photoUrl(e.id)}" alt="" loading="lazy">` : ICONS[e.z] || ICONS.func}</div><div class="t"><b>${esc(e.n)}</b><small>${esc(e.m || "")}</small></div></button>`;
@@ -370,6 +418,7 @@ function vWeight() {
   const tw = S.weights[today()];
   return `
   <h1 style="font-size:32px;margin:4px 0 12px">Body weight</h1>
+  ${weighCard()}
   <section class="hero">
     <div><div class="lbl">Latest</div><div class="big">${cur != null ? r1(cur) : "—"}</div><div class="lbl">kg${ds.length ? " · " + esc(fmtShort(ds[ds.length - 1])) : ""}</div></div>
     <div class="stats">
@@ -388,7 +437,35 @@ function vWeight() {
   </form>
   <div class="card" style="margin-top:14px"><div class="lbl">Trend</div><svg id="wchart" class="chart" role="img" aria-label="Body weight over time"></svg></div>
   <div class="card" style="margin-top:14px">
+    <div class="lbl" style="margin-bottom:4px">Daily weigh-ins</div>
     ${ds.length ? ds.slice().reverse().slice(0, 60).map(d => `<div class="hist-row"><span>${esc(fmtDate(d))}</span><span><b>${r1(S.weights[d])} kg</b> <button class="chip" data-act="wdel" data-d="${d}" aria-label="Delete">✕</button></span></div>`).join("") : '<div class="lbl">No weigh-ins yet. Weigh yourself at the same time each day (e.g. morning, before eating) for a cleaner trend.</div>'}
+  </div>
+  ${measCard()}`;
+}
+function weighCard() {
+  const t = S.profile.weighTime, done = S.weights[today()] != null;
+  return `<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <span><span class="lbl">Daily weigh-in time</span><br><b class="disp" style="font-size:22px">${t ? esc(fmtTime(t)) : "Not set"}</b>
+    <span class="lbl"> · ${done ? '<span style="color:var(--neon)">✓ logged today</span>' : "not logged today"}</span></span>
+    <span class="actions"><button class="btn ghost sm" data-act="setup1">Change</button><button class="btn ghost sm" data-act="ics-w">Reminder</button></span>
+  </div>`;
+}
+function measCard() {
+  const md = measDue(), ks = Object.keys(S.meas || {}).sort(), first = ks.length ? S.meas[ks[0]] : null, last = ks.length ? S.meas[ks[ks.length - 1]] : null;
+  const u = mUnit();
+  const spot = k => { const has = ks.filter(d => S.meas[d][k]); return has.length ? { a: S.meas[has[0]][k], b: S.meas[has[has.length - 1]][k], n: has.length } : null; };
+  const rows = MEAS.map(([k, l]) => {
+    const sp = spot(k), a = sp && sp.a, b = sp && sp.b;
+    const d = sp && sp.n > 1 ? b - a : null;
+    return `<tr><td>${esc(l)}</td><td>${a ? mShow(a) : "—"}</td><td>${b ? mShow(b) : "—"}</td><td style="color:${d == null ? "var(--mute)" : d < 0 ? "var(--neon)" : "var(--ink)"}">${d == null ? "—" : (d > 0 ? "+" : "") + mShow(d)}</td></tr>`;
+  }).join("");
+  const totalCh = ks.length > 1 ? MEAS.reduce((s2, [k]) => { const sp = spot(k); return s2 + (sp && sp.n > 1 ? sp.b - sp.a : 0); }, 0) : null;
+  return `<div class="card" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="font-size:20px">Body measurements</h3><span class="lbl">once a week · ${u}</span></div>
+    <p class="lbl" style="margin:6px 0 12px">${!md.last ? "Not measured yet — take your starting measurements with a tape." : md.due ? `<b style="color:var(--neon)">Due today.</b> Last measured ${esc(fmtShort(md.last))}.` : `Measured ${esc(fmtShort(md.last))} ✓ · next on <b>${esc(fmtDate(md.next))}</b>`}</p>
+    ${ks.length ? `<table class="mt"><thead><tr><th>Spot</th><th>Start</th><th>Latest</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+    ${totalCh != null ? `<p class="note">Total change across all spots: <b style="color:${totalCh < 0 ? "var(--neon)" : "var(--ink)"}">${(totalCh > 0 ? "+" : "") + mShow(totalCh)} ${u}</b> since ${esc(fmtShort(ks[0]))} (${ks.length} weeks logged)</p>` : ""}` : ""}
+    <div class="actions" style="margin-top:12px"><button class="btn ${md.due ? "" : "ghost"} sm" data-act="meas">${md.due ? "Measure now" : "Edit this week's"}</button><button class="btn ghost sm" data-act="ics-m">Weekly reminder</button></div>
   </div>`;
 }
 function drawWeight() {
@@ -453,11 +530,17 @@ function vProfile() {
   </form>
   ${S.custom.length ? `<div class="card" style="margin-top:14px"><div class="lbl" style="margin-bottom:6px">Your exercises</div>${S.custom.map(c => `<div class="hist-row"><span>${esc(c.n)}</span><button class="chip" data-act="cdel" data-ex="${esc(c.id)}">Remove</button></div>`).join("")}</div>` : ""}
   <div class="card" style="margin-top:14px">
+    <h3 style="font-size:20px;margin-bottom:6px">Disclaimer & terms</h3>
+    <p class="lbl" style="margin:0 0 10px">GymLog is general information, not medical advice. You exercise at your own risk. Free to use; copying or rebranding the app is not allowed.</p>
+    <button class="btn ghost sm wide" data-act="terms">Read disclaimer & terms</button>
+  </div>
+  <div class="card" style="margin-top:14px">
     <h3 style="font-size:20px;margin-bottom:6px">Backup</h3>
-    <p class="lbl" style="margin:0 0 10px">Everything is stored only on this phone, in this browser. Nothing is sent anywhere. Download a backup file now and then — if you clear your browser data or change phones, restore from it. (Photos aren't included in the backup.)</p>
+    <p class="lbl" style="margin:0 0 10px">Everything is stored only on this phone, in this browser. Nothing is sent anywhere. Download a backup file now and then — if you clear your browser data or change phones, restore from it.</p>
     <div class="actions"><button class="btn ghost sm" data-act="download">Download backup</button><label class="btn ghost sm" style="display:grid;place-items:center;flex:1">Restore from file<input type="file" accept="application/json,.json" id="restoreIn" hidden></label></div>
     <div class="actions" style="margin-top:10px"><button class="btn ghost sm" data-act="export">Copy as text</button><button class="btn ghost sm" data-act="import">Paste text</button></div>
-  </div>`;
+  </div>
+  <p class="note" style="text-align:center;margin-top:18px">GymLog · free to use · © 2026 ${esc(window.OWNER || "the developer")}. All rights reserved.</p>`;
 }
 
 // ---------- sheets ----------
@@ -467,8 +550,8 @@ function renderSheet() {
   const s = UI.sheet, el = $("#sheet");
   if (!s) { el.innerHTML = ""; document.body.style.overflow = ""; return; }
   document.body.style.overflow = "hidden";
-  const inner = { pick: shPick, log: shLog, guide: shGuide, confirm: shConfirm, text: shText }[s.kind]();
-  el.innerHTML = `<div class="sheet-bg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
+  const inner = { pick: shPick, log: shLog, guide: shGuide, confirm: shConfirm, text: shText, terms: shTerms, gate: shGate, setup1: shSetup1, meas: shMeas }[s.kind]();
+  el.innerHTML = `<div class="sheet-bg"${s.kind === "gate" || s.onboard ? "" : ' data-act="bg"'}><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
   if (s.kind === "pick") { const i = $("#pq"); if (i && s.focus !== false) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (s.kind === "log") updatePreview();
 }
@@ -487,8 +570,8 @@ function shPick() {
 
 function newDraft(exId) {
   const ex = exById(exId), prev = exHistory(exId)[0];
-  const d = { ex: exId, time: nowHM(), effort: 1, notes: "" };
-  if (ex.t === "s") d.sets = prev && prev.e.sets && prev.e.sets.length ? prev.e.sets.map(s => ({ w: s.w, r: s.r })) : [{ w: "", r: "" }];
+  const d = { ex: exId, time: nowHM(), effort: 1, notes: "", wu: (S.unitPref || {})[exId] || (prev && prev.e.wu) || "kg" };
+  if (ex.t === "s") d.sets = prev && prev.e.sets && prev.e.sets.length ? prev.e.sets.map(s => ({ w: conv(s.w, prev.e.wu || "kg", d.wu), r: s.r })) : [{ w: "", r: "" }];
   else { d.min = prev ? prev.e.min : ""; d.dist = ""; d.speed = prev ? prev.e.speed || "" : ""; d.incline = prev ? prev.e.incline || "" : ""; d.effort = prev ? prev.e.effort ?? 1 : 1; }
   if (prev) d.effort = prev.e.effort ?? 1;
   return d;
@@ -499,8 +582,10 @@ function shLog() {
   const prev = exHistory(d.ex).filter(h => !(s.date === h.d && s.i != null))[0];
   const unit = ex.u || "reps";
   const body = ex.t === "s" ? `
-    <div class="sethead"><span>Set</span><span>${ex.bw ? "Added kg" : "Weight kg"}</span><span>${unit === "reps" ? "Reps" : unit === "sec" ? "Seconds" : "Metres"}</span><span></span></div>
-    ${d.sets.map((st, i) => `<div class="set"><span class="n">${i + 1}</span><input type="number" inputmode="decimal" step="0.5" min="0" id="w${i}" data-set="${i}" data-k="w" value="${esc(st.w)}" placeholder="${ex.bw ? "0" : "kg"}" aria-label="Set ${i + 1} weight"><input type="number" inputmode="numeric" min="0" id="r${i}" data-set="${i}" data-k="r" value="${esc(st.r)}" placeholder="${unit}" aria-label="Set ${i + 1} ${unit}"><button class="x" data-act="rmset" data-i="${i}" aria-label="Remove set ${i + 1}">✕</button></div>`).join("")}
+    <div class="lbl" style="margin-bottom:6px">Weight unit</div>
+    <div class="seg" style="grid-template-columns:1fr 1fr;max-width:220px" role="group" aria-label="Weight unit">${["kg", "lb"].map(u => `<button data-act="wunit" data-u="${u}" class="${(d.wu || "kg") === u ? "on" : ""}" aria-pressed="${(d.wu || "kg") === u}">${u === "kg" ? "kg" : "lbs"}</button>`).join("")}</div>
+    <div class="sethead"><span>Set</span><span>${ex.bw ? "Added " : "Weight "}${d.wu === "lb" ? "lbs" : "kg"}</span><span>${unit === "reps" ? "Reps" : unit === "sec" ? "Seconds" : "Metres"}</span><span></span></div>
+    ${d.sets.map((st, i) => `<div class="set"><span class="n">${i + 1}</span><input type="number" inputmode="decimal" step="0.5" min="0" id="w${i}" data-set="${i}" data-k="w" value="${esc(st.w)}" placeholder="${ex.bw ? "0" : (d.wu === "lb" ? "lbs" : "kg")}" aria-label="Set ${i + 1} weight"><input type="number" inputmode="numeric" min="0" id="r${i}" data-set="${i}" data-k="r" value="${esc(st.r)}" placeholder="${unit}" aria-label="Set ${i + 1} ${unit}"><button class="x" data-act="rmset" data-i="${i}" aria-label="Remove set ${i + 1}">✕</button></div>`).join("")}
     <button class="btn ghost wide sm" data-act="addset" style="margin-bottom:14px">+ Add set</button>
     <label class="field"><span>Minutes spent (optional — otherwise estimated)</span><input id="dmin" type="number" inputmode="numeric" min="0" data-f="min" value="${esc(d.min || "")}" placeholder="auto"></label>`
   : `
@@ -531,21 +616,67 @@ function updatePreview() {
   m.textContent = r0(mins) + " min" + (ex.t === "s" && !num(d.min) ? " (est.)" : "") + " · MET " + r1(metOf(d, ex));
 }
 
+const showW = (kg, exId) => (S.unitPref || {})[exId] === "lb" ? r1(kg / LB) + " lbs" : r1(kg) + " kg";
 function shGuide() {
   const ex = exById(UI.sheet.ex); if (!ex) return head("Not found");
   const g = ex.g || {};
   const h = exHistory(ex.id);
   let best = null;
-  if (ex.t === "s" && !ex.u) h.forEach(({ d, e }) => (e.sets || []).forEach(s => { const w = num(s.w), r = num(s.r); if (w && r && r <= 12) { const orm = w * (1 + r / 30); if (!best || orm > best.orm) best = { orm, w, r, d }; } }));
+  if (ex.t === "s" && !ex.u) h.forEach(({ d, e }) => (e.sets || []).forEach(s => { const w = toKg(s.w, e.wu), r = num(s.r); if (w && r && r <= 12) { const orm = w * (1 + r / 30); if (!best || orm > best.orm) best = { orm, w, r, d }; } }));
   const url = photoUrl(ex.id);
   return head(esc(ex.n)) + `
     <div class="photo">${url ? `<img src="${url}" alt="${esc(ex.n)}">` : ICONS[ex.z]}</div>
-    ${assets ? `<div class="actions" style="margin-bottom:12px"><label class="btn ghost sm" style="display:grid;place-items:center;flex:1">${url ? "Replace photo" : "Add your gym's photo"}<input type="file" accept="image/*" id="photoIn" data-ex="${esc(ex.id)}" hidden></label>${url ? '<button class="btn danger sm" data-act="rmphoto" data-ex="' + esc(ex.id) + '">Remove photo</button>' : ""}</div>` : ""}
     <div><span class="pill">${esc((window.ZONES.find(z => z[0] === ex.z) || [, ""])[1])}</span>${(ex.m || "").split(",").map(m => m.trim()).filter(Boolean).map(m => `<span class="pill">${esc(m)}</span>`).join("")}</div>
     <div class="guide">${GUIDE.filter(([k]) => g[k]).map(([k, l]) => `<div class="g ${k === "avoid" ? "warn" : ""}"><b>${l}</b><span>${esc(g[k])}</span></div>`).join("") || '<div class="lbl">No form notes yet.</div>'}</div>
-    ${h.length ? `<div class="card"><div class="lbl" style="margin-bottom:4px">Your history${best ? ` · best est. 1-rep max <b style="color:var(--neon)">${r1(best.orm)} kg</b> (${r1(best.w)} × ${best.r})` : ""}</div>${h.slice(0, 6).map(({ d, e }) => `<div class="hist-row"><span>${esc(fmtShort(d))} ${esc(e.time || "")}</span><span>${esc(summary(e))}</span></div>`).join("")}</div>` : ""}
+    ${h.length ? `<div class="card"><div class="lbl" style="margin-bottom:4px">Your history${best ? ` · best est. 1-rep max <b style="color:var(--neon)">${showW(best.orm, ex.id)}</b> (${showW(best.w, ex.id)} × ${best.r})` : ""}</div>${h.slice(0, 6).map(({ d, e }) => `<div class="hist-row"><span>${esc(fmtShort(d))} ${esc(e.time || "")}</span><span>${esc(summary(e))}</span></div>`).join("")}</div>` : ""}
     <div style="margin-top:14px">${UI.sheet.back ? '<button class="btn wide" data-act="back">Back to logging</button>' : `<button class="btn wide" data-act="choose" data-ex="${esc(ex.id)}">Log this exercise</button>`}</div>
     <p class="note">Start light and learn the movement first. Stop if you feel sharp pain, and check with a doctor or trainer if you have an injury.</p>`;
+}
+const TV = () => window.TERMS_VERSION || "1";
+const termsBody = () => `<p class="lbl">Version ${esc(TV())} · effective ${esc(window.TERMS_DATE || "")}</p>` +
+  (window.TERMS || []).map(([h, p]) => `<h3>${esc(h)}</h3><p>${esc(p.replace("{OWNER}", window.OWNER || "the developer"))}</p>`).join("");
+function shTerms() {
+  return head("Disclaimer & terms") + `<div class="terms">${termsBody()}</div>` +
+    (UI.sheet.back ? `<div style="margin-top:16px"><button class="btn wide" data-act="back">Back</button></div>` : "");
+}
+function shGate() {
+  const s = UI.sheet;
+  return `<div class="sheet-head"><h2>Before you start</h2></div><div class="terms">
+    <p>Please read this carefully. GymLog is free, but by using it you agree that:</p>
+    <ul>${(window.TERMS_SUMMARY || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+    <button class="btn ghost wide sm" data-act="fullterms">Read the full disclaimer & terms</button>
+    <label class="agree"><input type="checkbox" id="agreeBox" ${s.ok ? "checked" : ""}><span>I am 18 or older (or have a parent's or guardian's permission), I have read the disclaimer and terms, and I agree to them. I understand I exercise at my own risk.</span></label>
+    <button class="btn wide" data-act="agree" ${s.ok ? "" : 'disabled style="opacity:.45"'}>I agree — continue</button>`;
+}
+function shSetup1() {
+  const s = UI.sheet, tw = S.weights[today()];
+  return (s.onboard ? `<div class="steps"><i class="on"></i><i></i></div><div class="sheet-head"><h2>Step 1 of 2 · Your weight</h2></div>` : head("Weight & weigh-in time")) + `
+    <p class="lbl" style="margin-top:0">Your weight is used for the calorie estimates and to track progress.</p>
+    <form id="s1form">
+      <label class="field"><span>Today's weight (kg)</span><input id="s1kg" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="e.g. 72.4" value="${tw != null ? tw : ""}" ${s.onboard ? "required" : ""}></label>
+      <label class="field"><span>Your fixed daily weigh-in time</span><input id="s1time" type="time" value="${esc(S.profile.weighTime || "07:00")}" required></label>
+      <div class="card" style="margin-bottom:14px"><b style="color:var(--neon)">Weigh in the same way every day</b>
+        <ul style="margin:8px 0 0;padding-left:20px;font-size:15px">
+          <li>Same time every day — the time you choose above.</li>
+          <li>Best: right after waking up and using the toilet, before eating or drinking.</li>
+          <li>Same scale, on a hard flat floor, in similar light clothing (or none).</li>
+          <li>Daily weight naturally moves up and down by 0.5–1 kg. Watch the weekly trend, not one day.</li>
+        </ul></div>
+      <button class="btn wide" type="submit">${s.onboard ? "Save & next" : "Save"}</button>
+    </form>`;
+}
+function shMeas() {
+  const s = UI.sheet, md = measDue(), date = md.date, cur = (S.meas || {})[date] || {}, u = mUnit();
+  const prevM = {}; Object.keys(S.meas || {}).sort().filter(d => d < date).forEach(d => Object.assign(prevM, S.meas[d]));
+  const tipBlock = `<div class="card" style="margin-bottom:6px"><b style="color:var(--neon)">How to measure</b><ul style="margin:8px 0 0;padding-left:20px;font-size:14px">${MEAS_TIPS.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+  return (s.onboard ? `<div class="steps"><i class="on"></i><i class="on"></i></div><div class="sheet-head"><h2>Step 2 of 2 · Measurements</h2></div>` : head(md.due ? "Weekly measurements" : "This week's measurements")) + `
+    <p class="lbl" style="margin-top:0">${s.onboard ? "Grab a soft measuring tape. These 7 spots show fat loss better than the scale alone — waist and belly most of all. You'll measure again once a week." : md.due ? "It's been a week — time to measure again." : "Measured on " + esc(fmtDate(date)) + ". You can correct it until " + esc(fmtDate(addDays(date, 6))) + "."}</p>
+    ${tipBlock}
+    <div class="seg" style="grid-template-columns:1fr 1fr;max-width:220px;margin-top:12px">${["cm", "in"].map(x => `<button data-act="munit" data-u="${x}" class="${u === x ? "on" : ""}" aria-pressed="${u === x}">${x === "cm" ? "cm" : "inches"}</button>`).join("")}</div>
+    <form id="mform">
+      ${MEAS.map(([k, l, how]) => `<label class="mi"><span><b>${esc(l)}</b><small>${esc(how)}</small></span><input id="m_${k}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${prevM[k] ? "last " + mShow(prevM[k]) : u}" value="${cur[k] ? mShow(cur[k]) : ""}" aria-label="${esc(l)} in ${u}"></label>`).join("")}
+      <div class="actions" style="margin-top:14px">${s.onboard ? '<button class="btn ghost" type="button" data-act="mskip">Do it later</button>' : ""}<button class="btn" type="submit">Save measurements</button></div>
+    </form>`;
 }
 function shConfirm() { const s = UI.sheet; return head(esc(s.title)) + `<p>${esc(s.msg)}</p><div class="actions"><button class="btn ghost" data-act="close">Cancel</button><button class="btn danger" data-act="yes">${esc(s.yes || "Delete")}</button></div>`; }
 function shText() {
@@ -555,12 +686,12 @@ function shText() {
 }
 
 // ---------- actions ----------
-const backupText = () => JSON.stringify({ v: 1, app: "gymlog", profile: S.profile, weights: S.weights, custom: S.custom, days: S.days });
+const backupText = () => JSON.stringify({ v: 1, app: "gymlog", profile: S.profile, weights: S.weights, custom: S.custom, days: S.days, unitPref: S.unitPref, meas: S.meas });
 function doImport(text) {
   try {
     const b = JSON.parse(text);
     if (!b || typeof b !== "object" || !b.days) throw 0;
-    Object.assign(S.profile, b.profile || {}); Object.assign(S.weights, b.weights || {});
+    Object.assign(S.profile, b.profile || {}); Object.assign(S.weights, b.weights || {}); S.unitPref = Object.assign(S.unitPref || {}, b.unitPref || {}); S.meas = Object.assign(S.meas || {}, b.meas || {});
     (b.custom || []).forEach(c => { if (c && c.id && c.n && !S.custom.some(x => x.id === c.id)) S.custom.push(c); });
     Object.keys(b.days).forEach(d => { if (/^\d{4}-\d\d-\d\d$/.test(d) && b.days[d] && Array.isArray(b.days[d].entries)) S.days[d] = { entries: b.days[d].entries }; });
     local.save(); UI.sheet = null; render(); toast("Backup restored");
@@ -572,7 +703,9 @@ function saveEntry() {
     d.sets = d.sets.filter(st => num(st.r) > 0).map(st => ({ w: num(st.w), r: num(st.r) }));
     if (!d.sets.length) { toast("Add at least one set with " + (ex.u || "reps")); return; }
     d.min = num(d.min) || 0;
+    d.wu = d.wu === "lb" ? "lb" : "kg";
   } else {
+    delete d.wu;
     if (!num(d.min)) { toast("Enter the minutes"); return; }
     ["min", "dist", "speed", "incline"].forEach(k => d[k] = num(d[k]));
   }
@@ -588,7 +721,7 @@ function confirm(title, msg, fn, yes) { openSheet({ kind: "confirm", title, msg,
 
 document.addEventListener("click", ev => {
   const t = ev.target.closest("[data-act],[data-tab],[data-zone]"); if (!t) return;
-  if (t.dataset.tab) { UI.view = t.dataset.tab; UI.sheet = null; render(); scrollTo(0, 0); return; }
+  if (t.dataset.tab) { if (UI.sheet && (UI.sheet.kind === "gate" || UI.sheet.onboard)) return; UI.view = t.dataset.tab; UI.sheet = null; render(); scrollTo(0, 0); return; }
   if (t.dataset.zone) { UI.zone = t.dataset.zone; UI.focusQ = false; render(); return; }
   const a = t.dataset.act, s = UI.sheet;
   if (a === "bg") { if (ev.target === t) closeSheet(); return; }
@@ -600,11 +733,22 @@ document.addEventListener("click", ev => {
     case "pick": openSheet({ kind: "pick", q: "", focus: false }); break;
     case "choose": openSheet({ kind: "log", date: UI.view === "today" ? UI.date : today(), draft: newDraft(t.dataset.ex) }); break;
     case "guide": openSheet({ kind: "guide", ex: t.dataset.ex, back: t.dataset.back ? s : null }); break;
-    case "edit": { const e = S.days[UI.date].entries[+t.dataset.i]; const d = JSON.parse(JSON.stringify(e)); if (d.sets) d.sets = d.sets.map(x => ({ w: x.w || "", r: x.r })); openSheet({ kind: "log", date: UI.date, i: +t.dataset.i, draft: d }); break; }
+    case "edit": { const e = S.days[UI.date].entries[+t.dataset.i]; const d = JSON.parse(JSON.stringify(e)); if (d.sets) { d.sets = d.sets.map(x => ({ w: x.w || "", r: x.r })); d.wu = d.wu || "kg"; } openSheet({ kind: "log", date: UI.date, i: +t.dataset.i, draft: d }); break; }
     case "addset": { const l = s.draft.sets[s.draft.sets.length - 1] || { w: "", r: "" }; s.draft.sets.push({ w: l.w, r: l.r }); renderSheet(); const i = $("#r" + (s.draft.sets.length - 1)); if (i) i.focus(); break; }
     case "rmset": s.draft.sets.splice(+t.dataset.i, 1); if (!s.draft.sets.length) s.draft.sets.push({ w: "", r: "" }); renderSheet(); break;
+    case "wunit": { const u = t.dataset.u, from = s.draft.wu || "kg"; if (u !== from) { s.draft.sets.forEach(x => x.w = conv(x.w, from, u)); s.draft.wu = u; S.unitPref = S.unitPref || {}; S.unitPref[s.draft.ex] = u; saveDoc("unitPref"); renderSheet(); } break; }
     case "effort": s.draft.effort = +t.dataset.i; renderSheet(); break;
     case "back": openSheet(s.back); break;
+    case "tab-weight": UI.view = "weight"; render(); scrollTo(0, 0); break;
+    case "setup1": openSheet({ kind: "setup1" }); break;
+    case "meas": openSheet({ kind: "meas" }); break;
+    case "munit": { const keep = {}; MEAS.forEach(([k]) => { const i = $("#m_" + k); if (i && i.value) keep[k] = (mUnit() === "in" ? num(i.value) * CM_IN : num(i.value)); }); S.profile.mu = t.dataset.u; saveDoc("profile"); renderSheet(); MEAS.forEach(([k]) => { const i = $("#m_" + k); if (i && keep[k]) i.value = mShow(keep[k]); }); break; }
+    case "mskip": finishOnboard(); break;
+    case "ics-w": if (!S.profile.weighTime) { openSheet({ kind: "setup1" }); break; } downloadFile("gymlog-daily-weigh-in.ics", icsFile("Weigh in (GymLog)", "Log your weight in GymLog - same time, same scale, before eating.", addDays(today(), S.weights[today()] != null ? 1 : 0), S.profile.weighTime, "DAILY"), "text/calendar"); toast("Open the file to add it to your calendar"); break;
+    case "ics-m": { const l = lastMeas(); downloadFile("gymlog-weekly-measurements.ics", icsFile("Body measurements (GymLog)", "Measure waist, belly, hips, chest, thigh, upper arm and neck.", l ? addDays(l, 7) : today(), S.profile.weighTime || "07:00", "WEEKLY"), "text/calendar"); toast("Open the file to add it to your calendar"); break; }
+    case "fullterms": openSheet({ kind: "terms", back: s }); break;
+    case "terms": openSheet({ kind: "terms" }); break;
+    case "agree": if (s.ok) { try { localStorage.setItem("gymlog.terms", JSON.stringify({ v: TV(), at: new Date().toISOString() })); } catch (e) {} if (!S.profile.onboarded) openSheet({ kind: "setup1", onboard: true }); else closeSheet(); } break;
     case "saveentry": saveEntry(); break;
     case "delentry": { const date = s.date, i = s.i; confirm("Delete this entry?", "This removes it from " + fmtDate(date) + ".", () => { S.days[date].entries.splice(i, 1); saveDay(date); UI.sheet = null; render(); toast("Deleted"); }); break; }
     case "yes": { const fn = s.fn; fn(); break; }
@@ -626,6 +770,7 @@ document.addEventListener("click", ev => {
 
 document.addEventListener("input", ev => {
   const t = ev.target, s = UI.sheet;
+  if (t.id === "agreeBox") { s.ok = t.checked; renderSheet(); return; }
   if (t.id === "q") { UI.q = t.value; UI.focusQ = true; render(); return; }
   if (t.id === "pq") { s.q = t.value; s.focus = true; renderSheet(); return; }
   if (s && s.kind === "log") {
@@ -664,6 +809,22 @@ function shrink(file) {
 document.addEventListener("submit", ev => {
   ev.preventDefault();
   const f = ev.target;
+  if (f.id === "s1form") {
+    const kg = num($("#s1kg").value), tm = $("#s1time").value || "07:00";
+    if ($("#s1kg").value !== "" && (kg < 20 || kg > 400)) { toast("Enter a weight in kg"); return; }
+    if (kg) { S.weights[today()] = Math.round(kg * 10) / 10; saveDoc("weights"); }
+    S.profile.weighTime = tm; saveDoc("profile");
+    if (UI.sheet.onboard) { openSheet({ kind: "meas", onboard: true }); } else { UI.sheet = null; render(); toast("Saved"); }
+    return;
+  }
+  if (f.id === "mform") {
+    const md = measDue(), vals = {};
+    MEAS.forEach(([k]) => { const v = num($("#m_" + k).value); if (v > 0) vals[k] = Math.round((mUnit() === "in" ? v * CM_IN : v) * 10) / 10; });
+    if (!Object.keys(vals).length) { toast("Enter at least one measurement"); return; }
+    S.meas = S.meas || {}; S.meas[md.date] = vals; saveDoc("meas");
+    if (UI.sheet.onboard) finishOnboard(); else { UI.sheet = null; render(); toast("Measurements saved"); }
+    return;
+  }
   if (f.id === "wform") {
     const d = $("#wdate").value || today(), kg = num($("#wkg").value);
     if (kg < 20 || kg > 400) { toast("Enter a weight in kg"); return; }
@@ -684,14 +845,17 @@ document.addEventListener("submit", ev => {
     S.custom.push(c); saveDoc("custom"); render(); toast("Added " + n);
   }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && UI.sheet) closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && UI.sheet && UI.sheet.kind !== "gate" && !UI.sheet.onboard) closeSheet(); });
+function finishOnboard() { S.profile.onboarded = true; saveDoc("profile"); UI.sheet = null; render(); toast("You're all set"); }
+function needsTerms() { try { const a = JSON.parse(localStorage.getItem("gymlog.terms") || "null"); return !a || a.v !== TV(); } catch (e) { return true; } }
 
 async function start(d) {
   d = d || {};
   if (d.view) UI.view = d.view; if (d.date) UI.date = d.date; if (d.zone) UI.zone = d.zone; if (d.q) UI.q = d.q;
   render();
   await connect();
-  if (d.sheet) UI.sheet = d.sheet;
+  if (needsTerms()) UI.sheet = { kind: "gate", ok: false };
+  else if (!S.profile.onboarded) UI.sheet = { kind: "setup1", onboard: true };
   render();
   // roll over to the new day if the app stays open past midnight
   let lastDay = today();

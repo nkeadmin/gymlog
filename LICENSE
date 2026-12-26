@@ -1,0 +1,23 @@
+GymLog — Copyright (c) 2026 the GymLog developer. All rights reserved.
+
+This repository and the GymLog app — including its name, design, layout, source code,
+exercise library and form-guide text — are the property of the copyright holder.
+
+PERMITTED: You may use the GymLog app at its official address for your own personal,
+non-commercial purposes, and share that official link with others.
+
+NOT PERMITTED without the copyright holder's prior written permission: copying,
+reproducing, modifying, renaming, rebranding, republishing, hosting elsewhere, selling,
+licensing, distributing or offering this app or any substantial part of it, whether free
+or paid, under any name.
+
+No open-source licence is granted. Publishing this code publicly on GitHub does not give
+any rights beyond those stated above, except the limited rights GitHub's own Terms of
+Service give other GitHub users to view and fork public repositories on GitHub.
+
+THE APP IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. See DISCLAIMER.md for the full
+disclaimer and terms of use, which also appear inside the app.
+
+Third-party components keep their own licences:
+- Oxanium font, (c) The Oxanium Project Authors — SIL Open Font License 1.1 (fonts/OFL-Oxanium.txt)
+- Inter font, (c) The Inter Project Authors — SIL Open Font License 1.1 (fonts/OFL-Inter.txt)
