@@ -1,7 +1,7 @@
 // Disclaimer & Terms of Use for GymLog.
 // To change the owner's name, edit OWNER below (one place). Raise TERMS_VERSION whenever you change the
 // wording, so everyone is asked to agree again.
-window.OWNER = "the GymLog developer";
+window.OWNER = "Vedant Ladsaria";
 window.TERMS_VERSION = "1.0";
 window.TERMS_DATE = "27 December 2026";
 
