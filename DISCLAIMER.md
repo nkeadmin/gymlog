@@ -1,11 +1,12 @@
 # GymLog — Disclaimer & Terms of Use
 
-Version 1.0 · effective 27 December 2026
+Version 1.1 · effective 27 December 2026
 
 ## In short
 
 - GymLog is a free personal workout log. It is not medical advice, and it does not replace a doctor, physiotherapist or qualified trainer.
-- Exercise carries a risk of injury. You use the app, its form guides and its estimates entirely at your own risk.
+- Exercise carries a risk of injury. You use the app, its form guides, plans, suggestions and estimates entirely at your own risk.
+- Calorie figures and targets are estimates, not a diet plan or nutrition advice.
 - Check with a doctor before you start or change an exercise programme, especially if you have a health condition, an injury, are pregnant, or have been inactive.
 - Stop at once and get medical help if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain.
 - Your data stays only on your device. The developer cannot see it, back it up or recover it.
@@ -35,9 +36,9 @@ Stop exercising immediately and seek medical help if you experience chest pain o
 
 Form guides are general descriptions of common technique. Bodies differ, and a guide may not be suitable for you. Gym machines differ by brand and model: always follow the manufacturer's instruction placard, the gym's rules and the advice of the gym's qualified staff, which take priority over the app. Check that equipment is in good working order before you use it. The developer has no control over, and is not responsible for, any gym, its equipment, its staff or its premises.
 
-## 7. Estimates are not exact
+## 7. Estimates, calorie targets and suggestions are not exact
 
-Calories burned, active minutes, training volume, estimated one-rep maximum and resting calories are approximate estimates calculated from published average values (such as MET values from the Compendium of Physical Activities) and the information you enter. Real values vary from person to person and can be very different. Do not use these figures to make medical, dietary, weight-loss or medication decisions, and do not use them to set a one-rep maximum attempt.
+Calories burned, active minutes, training volume, estimated one-rep maximum, resting calories, maintenance calories and calorie targets are approximate estimates calculated from published formulas and average values (such as the Mifflin-St Jeor and Katch-McArdle equations and MET values from the Compendium of Physical Activities) and the information you enter. Real values vary from person to person and can be very different. They are not a diet plan or nutrition advice. Do not follow a calorie target if you are pregnant or breastfeeding, under 18, have diabetes, a heart, kidney or thyroid condition, an eating disorder or a history of one, or any other medical condition, unless a doctor or registered dietitian agrees. Next-target suggestions, starter plans and rest timings are general rules of thumb, not personalised coaching: only add weight or reps when the previous session felt manageable with good form, and never use them to attempt a one-rep maximum.
 
 ## 8. Age
 
@@ -45,7 +46,7 @@ The app is intended for adults aged 18 and over. Anyone under 18 may use it only
 
 ## 9. Your data and privacy
 
-All information you enter (workouts, body weight, body measurements and profile details) is stored only in your device's browser storage. It is not sent to the developer or to any server, and the developer cannot see, collect, back up or recover it. You are solely responsible for keeping backups using the "Download backup" option. Clearing your browser data, uninstalling the browser, changing or losing your device, or a browser or device fault can permanently delete your data, and the developer is not responsible for any such loss. The app is hosted on GitHub Pages; GitHub may process technical information such as your IP address when your browser loads the app, under GitHub's own privacy policy.
+All information you enter (workouts, routines, body weight, body measurements and profile details) is stored only in your device's browser storage. It is not sent to the developer or to any server, and the developer cannot see, collect, back up or recover it. You are solely responsible for keeping backups using the "Download backup" option. Clearing your browser data, uninstalling the browser, changing or losing your device, or a browser or device fault can permanently delete your data, and the developer is not responsible for any such loss. The app is hosted on GitHub Pages; GitHub may process technical information such as your IP address when your browser loads the app, under GitHub's own privacy policy.
 
 ## 10. Free, "as is", and may change
 
@@ -61,7 +62,7 @@ You agree to use the app lawfully and sensibly, and to take responsibility for y
 
 ## 13. Ownership – no copying or rebranding
 
-The app, including its name "GymLog", design, layout, source code, exercise library and form-guide text, is © 2026 the GymLog developer. All rights reserved. You may use the app for your own personal, non-commercial purposes and share the official link with others. Without the developer's prior written permission, you may not copy, reproduce, modify, rename, rebrand, republish, host elsewhere, sell, license, or offer the app or any substantial part of it, whether free or paid, under any name. The fonts used (Oxanium and Inter) belong to their authors and are used under the SIL Open Font License 1.1.
+The app, including its name "GymLog", design, layout, source code, exercise library and form-guide text, is © 2026 Vedant Ladsaria. All rights reserved. You may use the app for your own personal, non-commercial purposes and share the official link with others. Without the developer's prior written permission, you may not copy, reproduce, modify, rename, rebrand, republish, host elsewhere, sell, license, or offer the app or any substantial part of it, whether free or paid, under any name. The fonts used (Oxanium and Inter) belong to their authors and are used under the SIL Open Font License 1.1.
 
 ## 14. Changes to these terms
 

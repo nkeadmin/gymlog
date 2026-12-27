@@ -1,6 +1,6 @@
 // Caches the app's own files so it opens offline. It never stores or sends your log.
-const CACHE = "gymlog-v4";
-const FILES = ["./", "index.html", "exercises.js", "terms.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png",
+const CACHE = "gymlog-v5";
+const FILES = ["./", "index.html", "exercises.js", "terms.js", "app.js", "workout.js", "progress.js", "body.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png",
   "fonts/oxanium-latin-600-normal.woff2", "fonts/oxanium-latin-700-normal.woff2", "fonts/oxanium-latin-800-normal.woff2",
   "fonts/inter-latin-400-normal.woff2", "fonts/inter-latin-500-normal.woff2", "fonts/inter-latin-600-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

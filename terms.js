@@ -2,12 +2,13 @@
 // To change the owner's name, edit OWNER below (one place). Raise TERMS_VERSION whenever you change the
 // wording, so everyone is asked to agree again.
 window.OWNER = "Vedant Ladsaria";
-window.TERMS_VERSION = "1.0";
+window.TERMS_VERSION = "1.1";
 window.TERMS_DATE = "27 December 2026";
 
 window.TERMS_SUMMARY = [
   "GymLog is a free personal workout log. It is not medical advice, and it does not replace a doctor, physiotherapist or qualified trainer.",
-  "Exercise carries a risk of injury. You use the app, its form guides and its estimates entirely at your own risk.",
+  "Exercise carries a risk of injury. You use the app, its form guides, plans, suggestions and estimates entirely at your own risk.",
+  "Calorie figures and targets are estimates, not a diet plan or nutrition advice.",
   "Check with a doctor before you start or change an exercise programme, especially if you have a health condition, an injury, are pregnant, or have been inactive.",
   "Stop at once and get medical help if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain.",
   "Your data stays only on your device. The developer cannot see it, back it up or recover it.",
@@ -27,12 +28,12 @@ window.TERMS = [
    "Stop exercising immediately and seek medical help if you experience chest pain or pressure, dizziness, light-headedness, fainting, unusual shortness of breath, an irregular heartbeat, sudden sharp or worsening pain, numbness or tingling. In an emergency in India, call 112 (or 108 for an ambulance)."],
   ["6. Form guides and equipment",
    "Form guides are general descriptions of common technique. Bodies differ, and a guide may not be suitable for you. Gym machines differ by brand and model: always follow the manufacturer's instruction placard, the gym's rules and the advice of the gym's qualified staff, which take priority over the app. Check that equipment is in good working order before you use it. The developer has no control over, and is not responsible for, any gym, its equipment, its staff or its premises."],
-  ["7. Estimates are not exact",
-   "Calories burned, active minutes, training volume, estimated one-rep maximum and resting calories are approximate estimates calculated from published average values (such as MET values from the Compendium of Physical Activities) and the information you enter. Real values vary from person to person and can be very different. Do not use these figures to make medical, dietary, weight-loss or medication decisions, and do not use them to set a one-rep maximum attempt."],
+  ["7. Estimates, calorie targets and suggestions are not exact",
+   "Calories burned, active minutes, training volume, estimated one-rep maximum, resting calories, maintenance calories and calorie targets are approximate estimates calculated from published formulas and average values (such as the Mifflin-St Jeor and Katch-McArdle equations and MET values from the Compendium of Physical Activities) and the information you enter. Real values vary from person to person and can be very different. They are not a diet plan or nutrition advice. Do not follow a calorie target if you are pregnant or breastfeeding, under 18, have diabetes, a heart, kidney or thyroid condition, an eating disorder or a history of one, or any other medical condition, unless a doctor or registered dietitian agrees. Next-target suggestions, starter plans and rest timings are general rules of thumb, not personalised coaching: only add weight or reps when the previous session felt manageable with good form, and never use them to attempt a one-rep maximum."],
   ["8. Age",
    "The app is intended for adults aged 18 and over. Anyone under 18 may use it only with the permission and supervision of a parent or legal guardian, who accepts these terms on their behalf."],
   ["9. Your data and privacy",
-   "All information you enter (workouts, body weight, body measurements and profile details) is stored only in your device's browser storage. It is not sent to the developer or to any server, and the developer cannot see, collect, back up or recover it. You are solely responsible for keeping backups using the \"Download backup\" option. Clearing your browser data, uninstalling the browser, changing or losing your device, or a browser or device fault can permanently delete your data, and the developer is not responsible for any such loss. The app is hosted on GitHub Pages; GitHub may process technical information such as your IP address when your browser loads the app, under GitHub's own privacy policy."],
+   "All information you enter (workouts, routines, body weight, body measurements and profile details) is stored only in your device's browser storage. It is not sent to the developer or to any server, and the developer cannot see, collect, back up or recover it. You are solely responsible for keeping backups using the \"Download backup\" option. Clearing your browser data, uninstalling the browser, changing or losing your device, or a browser or device fault can permanently delete your data, and the developer is not responsible for any such loss. The app is hosted on GitHub Pages; GitHub may process technical information such as your IP address when your browser loads the app, under GitHub's own privacy policy."],
   ["10. Free, \"as is\", and may change",
    "The app is offered free of charge, and the developer intends to keep it free for as long as it can be hosted on GitHub Pages without cost. It is provided \"as is\" and \"as available\", without warranties of any kind, express or implied, including any warranty of accuracy, completeness, fitness for a particular purpose, reliability or uninterrupted, error-free operation. The developer may change, suspend or discontinue the app, or any part of it, at any time without notice."],
   ["11. Limitation of liability",
